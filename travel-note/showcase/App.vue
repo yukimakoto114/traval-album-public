@@ -52,7 +52,15 @@ const photosByPoi = computed(() => {
   return groups
 })
 
-const coverPhoto = computed(() => photos.value[0] ?? null)
+const coverPhoto = computed(() => {
+  const m = manifest.value
+  const coverName = m?.cover
+  if (coverName) {
+    const hit = photos.value.find((p) => p.name === coverName)
+    if (hit) return hit
+  }
+  return photos.value[0] ?? null
+})
 
 const dateRangeText = computed(() => {
   const r = manifest.value?.dateRange
@@ -69,6 +77,11 @@ const selectedPoiPhotos = computed(() => {
 const selectedPoiName = computed(() => {
   if (!selectedPoi.value) return ''
   return pois.value.features.find((f) => f.properties.id === selectedPoi.value)?.properties.name ?? ''
+})
+
+const selectedPoiDesc = computed(() => {
+  if (!selectedPoi.value) return ''
+  return pois.value.features.find((f) => f.properties.id === selectedPoi.value)?.properties.description ?? ''
 })
 
 /** WGS-84 → GCJ-02（高德瓦片坐标系） */
@@ -367,6 +380,7 @@ onBeforeUnmount(() => {
         <div class="sc-cover-body">
           <p class="sc-eyebrow">旅行相册</p>
           <h1>{{ manifest.tripTitle }}</h1>
+          <p v-if="manifest.description" class="sc-desc">{{ manifest.description }}</p>
           <p class="sc-meta">
             <span v-if="dateRangeText">{{ dateRangeText }}</span>
             <span v-if="dateRangeText"> · </span>
@@ -386,6 +400,7 @@ onBeforeUnmount(() => {
         <div v-if="selectedPoi" class="sc-poi-panel">
           <button type="button" class="sc-close" @click="selectedPoi = null">×</button>
           <h3>{{ selectedPoiName }}</h3>
+          <p v-if="selectedPoiDesc" class="sc-dim sc-small">{{ selectedPoiDesc }}</p>
           <p class="sc-dim sc-small">{{ selectedPoiPhotos.length }} 张照片</p>
           <div v-if="selectedPoiPhotos.length" class="sc-grid sc-grid-sm">
             <button
@@ -451,6 +466,38 @@ onBeforeUnmount(() => {
         draggable="false"
         @dblclick="onDoubleClick"
       />
+      <svg
+        v-if="photos[lightboxIndex]?.annotations?.length"
+        class="sc-lb-annotations"
+        :style="imgStyle"
+        viewBox="0 0 1 1"
+        preserveAspectRatio="none"
+      >
+        <template v-for="(a, ai) in photos[lightboxIndex]?.annotations" :key="ai">
+          <rect
+            v-if="a.type === 'rect'"
+            :x="Math.min(a.x, a.x + a.w)"
+            :y="Math.min(a.y, a.y + a.h)"
+            :width="Math.abs(a.w)"
+            :height="Math.abs(a.h)"
+            :stroke="a.color"
+            fill="none"
+          />
+          <ellipse
+            v-else-if="a.type === 'circle'"
+            :cx="a.x + a.w / 2"
+            :cy="a.y + a.h / 2"
+            :rx="Math.abs(a.w) / 2"
+            :ry="Math.abs(a.h) / 2"
+            :stroke="a.color"
+            fill="none"
+          />
+          <g v-else-if="a.type === 'arrow'">
+            <line :x1="a.x" :y1="a.y" :x2="a.x + a.w" :y2="a.y + a.h" :stroke="a.color" />
+            <circle :cx="a.x + a.w" :cy="a.y + a.h" r="0.012" :fill="a.color" stroke="none" />
+          </g>
+        </template>
+      </svg>
       <button
         type="button"
         class="sc-lb-next"
@@ -461,6 +508,7 @@ onBeforeUnmount(() => {
         {{ lightboxIndex + 1 }} / {{ photos.length }}
         <span class="sc-lb-zoom">{{ Math.round(zoomScale * 100) }}%</span>
       </p>
+      <p v-if="photos[lightboxIndex]?.caption" class="sc-lb-caption">{{ photos[lightboxIndex]?.caption }}</p>
       <div class="sc-lb-tools">
         <button type="button" @click="zoomAt(zoomScale * 1.4, 0, 0)" aria-label="放大">＋</button>
         <button type="button" @click="zoomAt(zoomScale / 1.4, 0, 0)" aria-label="缩小">－</button>

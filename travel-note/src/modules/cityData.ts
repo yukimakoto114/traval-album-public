@@ -19,13 +19,16 @@ import type {
   MetroStationFeature,
   PoiCollection,
   PoiFeature,
+  PoiLevel2Collection,
 } from '@/types/city'
 import type { LngLat, Poi } from '@/types'
 
 const cityConfigModules = import.meta.glob('../../cities/*/city.json', { eager: true, import: 'default' })
 const poisModules = import.meta.glob('../../cities/*/pois.geojson', { eager: true, query: '?raw', import: 'default' })
+const poisLevel2Modules = import.meta.glob('../../cities/*/pois-level2.geojson', { eager: true, query: '?raw', import: 'default' })
 const metroModules = import.meta.glob('../../cities/*/metro.geojson', { eager: true, query: '?raw', import: 'default' })
 const guideModules = import.meta.glob('../../cities/*/guides/*.json', { eager: true, import: 'default' })
+const guideImageModules = import.meta.glob('../../cities/*/guides/images/*', { eager: true, query: '?url', import: 'default' })
 
 /** 从 glob 的 key 里取出城市 id：../../cities/<id>/xxx */
 function cityIdOf(key: string): string {
@@ -35,6 +38,7 @@ function cityIdOf(key: string): string {
 const cityIds = [...new Set(Object.keys(cityConfigModules).map(cityIdOf))]
 const configCache = new Map<string, CityConfig>()
 const poisCache = new Map<string, PoiCollection>()
+const poisLevel2Cache = new Map<string, PoiLevel2Collection>()
 const metroCache = new Map<string, MetroCollection>()
 
 function findModule<T>(modules: Record<string, unknown>, cityId: string, file: string): T | null {
@@ -69,6 +73,26 @@ export async function loadPois(cityId: string): Promise<PoiCollection> {
   return parsed
 }
 
+/** 读取二级景点 GeoJSON（需求 F-12.1）；缺失返回空集合，不阻塞 */
+export async function loadPoisLevel2(cityId: string): Promise<PoiLevel2Collection> {
+  const cached = poisLevel2Cache.get(cityId)
+  if (cached) return cached
+  const raw = findModule<string>(poisLevel2Modules, cityId, 'pois-level2.geojson')
+  if (!raw) return { type: 'FeatureCollection', features: [] }
+  try {
+    const parsed = JSON.parse(raw) as PoiLevel2Collection
+    poisLevel2Cache.set(cityId, parsed)
+    return parsed
+  } catch {
+    return { type: 'FeatureCollection', features: [] }
+  }
+}
+
+/** 该城市是否提供二级景点数据包 */
+export function hasPoisLevel2(cityId: string): boolean {
+  return Object.keys(poisLevel2Modules).some((k) => k.includes(`/${cityId}/pois-level2.geojson`))
+}
+
 /** 读取地铁 GeoJSON */
 export async function loadMetro(cityId: string): Promise<MetroCollection> {
   const cached = metroCache.get(cityId)
@@ -84,6 +108,15 @@ export async function loadMetro(cityId: string): Promise<MetroCollection> {
 export async function loadGuide(cityId: string, guideId: string): Promise<Guide | null> {
   const guide = findModule<Guide>(guideModules, cityId, `guides/${guideId}.json`)
   return guide ?? null
+}
+
+/** 把攻略里的相对图片路径（如 images/xuanwuhu.svg）解析成打包后的 URL（需求 F-13.1） */
+export function resolveGuideImage(cityId: string, imagePath: string): string | null {
+  if (!imagePath) return null
+  const key = Object.keys(guideImageModules).find((k) => k.includes(`/${cityId}/guides/${imagePath}`))
+  if (!key) return null
+  const url = guideImageModules[key]
+  return typeof url === 'string' ? url : null
 }
 
 /** 该城市已提供的攻略 id 列表 */
@@ -105,6 +138,10 @@ export function poiFromFeature(feature: PoiFeature): Poi {
     category: feature.properties.category,
     guideId: feature.properties.guideId ?? undefined,
     coverPhotoId: feature.properties.coverPhotoId ?? undefined,
+    level: feature.properties.level ?? 1,
+    parentId: feature.properties.parentId ?? undefined,
+    recommended: feature.properties.recommended ?? undefined,
+    description: feature.properties.description ?? undefined,
   }
 }
 

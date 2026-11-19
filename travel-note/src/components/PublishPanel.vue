@@ -7,10 +7,11 @@
  */
 import { computed, onMounted, ref } from 'vue'
 import QRCode from 'qrcode'
-import type { LngLat, Photo, Poi } from '@/types'
-import { listPhotos, getThumbBlob, assignPhotoToPoi } from '@/modules/db'
+import type { Annotation, LngLat, Photo, Poi } from '@/types'
+import { listPhotos, getThumbBlob, assignPhotoToPoi, saveAnnotations, saveCaption } from '@/modules/db'
 import { buildPublishPayload, publishToServer } from '@/modules/publish'
 import { dayKey } from '@/modules/import'
+import PhotoLightbox from './PhotoLightbox.vue'
 
 const props = defineProps<{ pois: Poi[]; cityId: string }>()
 
@@ -33,6 +34,8 @@ function formatSize(bytes?: number): string {
 const photos = ref<Photo[]>([])
 const selected = ref<Set<string>>(new Set())
 const tripTitle = ref('我的南京之行')
+const tripDescription = ref('')
+const coverName = ref<string | null>(null)
 const busy = ref(false)
 const progressText = ref('')
 const errorMessage = ref<string | null>(null)
@@ -210,6 +213,17 @@ async function confirmCleanup(): Promise<void> {
 const thumbUrls = ref<Map<string, string>>(new Map())
 const assigning = ref<string | null>(null)
 const assignNotice = ref<string | null>(null)
+/** 从发布面板打开的照片编辑（批注 + 说明），编辑入口放在发布流程内 */
+const editPhoto = ref<Photo | null>(null)
+
+/** 保存照片批注 + 说明，然后刷新缩略图列表，发布时即同步到产物 */
+async function onEditPhotoSave(annotations: Annotation[], caption: string): Promise<void> {
+  if (!editPhoto.value) return
+  await saveAnnotations(editPhoto.value.id, annotations)
+  await saveCaption(editPhoto.value.id, caption)
+  editPhoto.value = null
+  await loadPhotos()
+}
 const publishWarnings = ref<string[]>([])
 let copiedTimer: number | undefined
 
@@ -354,6 +368,8 @@ async function doPublish(): Promise<void> {
     const payload = await buildPublishPayload(chosen, props.pois, {
       tripTitle: tripTitle.value.trim() || '未命名旅行',
       cityId: props.cityId,
+      description: tripDescription.value.trim() || undefined,
+      coverName: coverName.value ?? undefined,
     })
 
     if (payload.manifest.photoCount === 0) {
@@ -509,6 +525,19 @@ onMounted(() => {
         <input v-model="tripTitle" type="text" placeholder="旅行标题" />
       </label>
 
+      <label class="title-row">
+        <span class="muted small">描述</span>
+        <input v-model="tripDescription" type="text" placeholder="一句旅行说明（可空，发布后大图/封面可见）" />
+      </label>
+
+      <div class="cover-row">
+        <span class="muted small">封面</span>
+        <select v-model="coverName" class="cover-select">
+          <option :value="null">默认（第一张）</option>
+          <option v-for="p in photos" :key="p.id" :value="p.id">{{ p.fileName ?? p.id.slice(0, 8) }}</option>
+        </select>
+      </div>
+
       <div class="sel-head">
         <button class="btn btn-sm" type="button" @click="toggleAll">
           {{ allSelected ? '取消全选' : '全选' }}
@@ -554,6 +583,7 @@ onMounted(() => {
               <option value="">（未归属）</option>
               <option v-for="poi in props.pois" :key="poi.id" :value="poi.id">{{ poi.name }}</option>
             </select>
+            <button class="btn btn-sm edit-photo-btn" type="button" @click="editPhoto = p">✎ 编辑</button>
           </div>
         </div>
         <p v-if="assignNotice" class="muted small">{{ assignNotice }}</p>
@@ -725,6 +755,14 @@ onMounted(() => {
       </details>
     </template>
   </section>
+
+  <!-- 照片编辑（批注 + 说明）：入口放在发布面板内，编辑后可立即发布同步到产物 -->
+  <PhotoLightbox
+    v-if="editPhoto"
+    :photo="editPhoto"
+    @close="editPhoto = null"
+    @save="onEditPhotoSave"
+  />
 
   <!-- 内嵌预览：用 iframe 直接渲染发布产物，方便调试时反复对比 -->
   <Teleport to="body">

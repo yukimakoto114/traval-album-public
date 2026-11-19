@@ -1,0 +1,72 @@
+{
+  "type": "FeatureCollection",
+  "meta": {
+    "city": "nanjing",
+    "coordSystem": "wgs84",
+    "count": 12,
+    "dataQuality": "approximate",
+    "note": "二级景点：从属小景点（parentId 指向 1 级景点）+ 独立小景点（无 parentId）。地图 zoom≥15 可见（需求 F-12）"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "id": "xw-wuzhou", "name": "五洲环岛", "type": "scenic", "level": 2, "parentId": "xuanwuhu", "recommended": true, "description": "环洲、樱洲、菱洲、梁洲、翠洲五洲相连" },
+      "geometry": { "type": "Point", "coordinates": [118.795, 32.075] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "xw-taicheng", "name": "玄武门码头", "type": "scenic", "level": 2, "parentId": "xuanwuhu" },
+      "geometry": { "type": "Point", "coordinates": [118.7938, 32.0722] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "fzm-dachengdian", "name": "大成殿", "type": "scenic", "level": 2, "parentId": "fuzimiao", "recommended": true, "description": "夫子庙核心建筑，泮池照壁" },
+      "geometry": { "type": "Point", "coordinates": [118.7899, 32.0207] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "fzm-gongyuan", "name": "江南贡院", "type": "scenic", "level": 2, "parentId": "fuzimiao" },
+      "geometry": { "type": "Point", "coordinates": [118.7906, 32.019] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "fzm-wuyixiang", "name": "乌衣巷", "type": "scenic", "level": 2, "parentId": "fuzimiao" },
+      "geometry": { "type": "Point", "coordinates": [118.7887, 32.0188] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "zsl-lxdg", "name": "陵寝宫", "type": "scenic", "level": 2, "parentId": "zhongshanling" },
+      "geometry": { "type": "Point", "coordinates": [118.8536, 32.0606] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "zsl-yinluetang", "name": "音乐台", "type": "scenic", "level": 2, "parentId": "zhongshanling" },
+      "geometry": { "type": "Point", "coordinates": [118.852, 32.0588] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "mxl-shengtang", "name": "享殿", "type": "scenic", "level": 2, "parentId": "mingxiaoling" },
+      "geometry": { "type": "Point", "coordinates": [118.835, 32.0572] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "jms-foguang", "name": "鸡鸣寺佛光塔", "type": "scenic", "level": 2, "parentId": "jimingsi" },
+      "geometry": { "type": "Point", "coordinates": [118.7925, 32.0629] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "xh-lianyun", "name": "秦淮画舫码头", "type": "scenic", "level": 2, "parentId": "qinhuaihe", "recommended": true },
+      "geometry": { "type": "Point", "coordinates": [118.787, 32.0158] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "independent-lukou", "name": "禄口机场", "type": "scenic", "level": 2, "recommended": true, "description": "南京禄口国际机场（S1 线未导入，独立标注醒目位置）" },
+      "geometry": { "type": "Point", "coordinates": [118.8622, 31.7353] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "independent-xinjiekou", "name": "新街口商圈", "type": "scenic", "level": 2, "recommended": true },
+      "geometry": { "type": "Point", "coordinates": [118.784, 32.0415] }
+    }
+  ]
+}

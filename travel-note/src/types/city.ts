@@ -50,8 +50,20 @@ export interface PoiFeature {
     type: 'scenic' | 'custom'
     guideId?: string | null
     coverPhotoId?: string | null
+    /** 景点层级（需求 F-12） */
+    level?: 1 | 2
+    parentId?: string | null
+    recommended?: boolean
+    description?: string
   }
   geometry: { type: 'Point'; coordinates: [number, number] }
+}
+
+/** 二级景点集合（需求 F-12.1） */
+export interface PoiLevel2Collection {
+  type: 'FeatureCollection'
+  meta?: Record<string, unknown>
+  features: PoiFeature[]
 }
 
 export interface PoiCollection {
@@ -112,6 +124,8 @@ export interface Guide {
   hours?: string
   ticket?: string
   rating?: number
+  /** 攻略封面图 URL（需求 F-13.1） */
+  image?: string
   sections: GuideSection[]
   updatedAt?: string
 }

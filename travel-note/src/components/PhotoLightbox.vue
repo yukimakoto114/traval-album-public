@@ -1,20 +1,20 @@
 <script setup lang="ts">
 /**
  * 大图浏览 + EXIF 面板 + 图片批注（PLAN 阶段 6 · P6-3 / P6-4）
- * 展示图优先 2048px 派生图，缺失回退缩略图；绝不用原图（原图含 EXIF 隐私）。
+ * v6：文字说明改为「图片下方 caption」，不在图上叠字；批注支持撤销。
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Annotation, Photo } from '@/types'
 import { getThumbBlob, getViewBlob } from '@/modules/db'
 import Annotator from './Annotator.vue'
 
-type Tool = 'rect' | 'circle' | 'arrow' | 'text' | null
+type Tool = 'rect' | 'circle' | 'arrow' | null
 
 const props = defineProps<{ photo: Photo }>()
 
 const emit = defineEmits<{
   (e: 'close'): void
-  (e: 'save', annotations: Annotation[]): void
+  (e: 'save', annotations: Annotation[], caption: string): void
 }>()
 
 const imgUrl = ref('')
@@ -22,13 +22,14 @@ const imgKind = ref<'view' | 'thumb' | 'none'>('none')
 const tool = ref<Tool>(null)
 const color = ref('#f2a93b')
 const annotations = ref<Annotation[]>([...props.photo.annotations])
+const caption = ref(props.photo.caption ?? '')
 const saved = ref(false)
+const undoStack = ref<Annotation[][]>([])
 
 const TOOLS: Array<{ id: Exclude<Tool, null>; label: string }> = [
   { id: 'rect', label: '框' },
   { id: 'circle', label: '圈' },
   { id: 'arrow', label: '箭头' },
-  { id: 'text', label: '文字' },
 ]
 const COLORS = ['#f2a93b', '#4f9cf9', '#35c48b', '#f4667e', '#ffffff']
 
@@ -61,12 +62,23 @@ const gpsText = computed(() => {
 })
 
 function onUpdate(next: Annotation[]): void {
+  if (next.length > annotations.value.length) {
+    undoStack.value.push(annotations.value)
+  }
   annotations.value = next
   saved.value = false
 }
 
+function undo(): void {
+  const prev = undoStack.value.pop()
+  if (prev) {
+    annotations.value = prev
+    saved.value = false
+  }
+}
+
 function onSave(): void {
-  emit('save', annotations.value)
+  emit('save', annotations.value, caption.value.trim())
   saved.value = true
 }
 
@@ -102,6 +114,7 @@ onBeforeUnmount(revoke)
               :class="{ 'is-on': tool === t.id }"
               @click="tool = tool === t.id ? null : t.id"
             >{{ t.label }}</button>
+            <button class="lb-tool lb-tool-undo" type="button" :disabled="undoStack.length === 0" @click="undo">↩ 撤销</button>
           </div>
           <div class="lb-colors">
             <button
@@ -114,6 +127,12 @@ onBeforeUnmount(revoke)
               @click="color = c"
             />
           </div>
+        </div>
+
+        <div class="lb-block">
+          <h3>图片说明</h3>
+          <p class="lb-hint">文字写在图片下方，不遮挡画面（发布后大图可见）。</p>
+          <textarea v-model="caption" rows="3" class="lb-caption-input" placeholder="给这张照片写一句说明…" />
         </div>
 
         <div class="lb-block">
@@ -132,8 +151,8 @@ onBeforeUnmount(revoke)
         </div>
 
         <div class="lb-block">
-          <p v-if="annotations.length" class="lb-hint">批注 {{ annotations.length }} 处；在「浏览」态（未选工具）点击图上批注可删除。</p>
-          <button class="lb-save" type="button" @click="onSave">{{ saved ? '✓ 已保存' : '保存批注' }}</button>
+          <p v-if="annotations.length" class="lb-hint">批注 {{ annotations.length }} 处；点图上形状可删除，或点「撤销」撤回上一步。</p>
+          <button class="lb-save" type="button" @click="onSave">{{ saved ? '✓ 已保存' : '保存批注与说明' }}</button>
         </div>
       </div>
     </div>
@@ -153,9 +172,11 @@ onBeforeUnmount(revoke)
 .lb-tools { display: flex; gap: 6px; flex-wrap: wrap; }
 .lb-tool { background: #111725; border: 1px solid #22304a; color: #63718c; border-radius: 8px; padding: 5px 10px; font-size: 12.5px; }
 .lb-tool.is-on { color: #4f9cf9; border-color: rgba(79,156,249,.45); background: rgba(79,156,249,.14); }
+.lb-tool-undo:disabled { opacity: .4; cursor: default; }
 .lb-colors { display: flex; gap: 6px; margin-top: 10px; }
 .lb-color { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
 .lb-color.is-on { border-color: #e8eefc; }
+.lb-caption-input { width: 100%; background: #111725; border: 1px solid #22304a; color: #e8eefc; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit; resize: vertical; }
 .lb-kv { margin: 0; display: grid; gap: 6px; }
 .lb-kv > div { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; }
 .lb-kv dt { color: #63718c; flex: none; }

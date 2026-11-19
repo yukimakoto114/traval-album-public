@@ -12,17 +12,20 @@ import MapDropPanel from '@/components/MapDropPanel.vue'
 import BackupPanel from '@/components/BackupPanel.vue'
 import PublishPanel from '@/components/PublishPanel.vue'
 import PoiDetailPanel from '@/components/PoiDetailPanel.vue'
+import StatsPanel from '@/components/StatsPanel.vue'
+import PoiManager from '@/components/PoiManager.vue'
 import type { Poi } from '@/types'
 import type { CityConfig, MetroLineFeature, MetroStationFeature } from '@/types/city'
-import { listCityIds, loadCityConfig, loadMetro, loadPois, poiFromFeature, splitMetro } from '@/modules/cityData'
+import { listCityIds, loadCityConfig, loadMetro, loadPois, loadPoisLevel2, poiFromFeature, splitMetro } from '@/modules/cityData'
 import { loadOverrides, loadCustomPois, resolvePois } from '@/modules/geoOverride'
-import { distanceMeters, formatDistance } from '@/modules/geo'
 import { toGcj02 } from '@/utils/coord'
 
 const loading = ref(true)
 const loadError = ref<string | null>(null)
 const city = ref<CityConfig | null>(null)
 const pois = ref<Poi[]>([])
+const level2Pois = ref<Poi[]>([])
+const showLevel2 = ref(true)
 const metroLines = ref<MetroLineFeature[]>([])
 const metroStations = ref<MetroStationFeature[]>([])
 const selectedPoiId = ref<string | null>(null)
@@ -38,21 +41,6 @@ const selectedPoi = computed(() => pois.value.find((p) => p.id === selectedPoiId
 const transferStationCount = computed(
   () => metroStations.value.filter((s) => s.properties.transfer === true).length,
 )
-
-/** 距离城市中心最远的景点，用于自检数据分布是否合理 */
-const spread = computed(() => {
-  if (!city.value || pois.value.length === 0) return null
-  let max = 0
-  let furthest: Poi | null = null
-  for (const poi of pois.value) {
-    const d = distanceMeters(city.value.center, poi.pos)
-    if (d > max) {
-      max = d
-      furthest = poi
-    }
-  }
-  return furthest ? { distance: max, poi: furthest } : null
-})
 
 /** 选中景点的 GCJ-02 坐标，用于向用户解释坐标系转换 */
 const selectedGcj = computed(() => {
@@ -84,11 +72,13 @@ async function bootstrap(): Promise<void> {
     }
     const config = await loadCityConfig(cityId)
     const poiCollection = await loadPois(cityId)
+    const level2Collection = await loadPoisLevel2(cityId)
     const metroCollection = await loadMetro(cityId)
     const { lines, stations } = splitMetro(metroCollection)
 
     city.value = config
     pois.value = poiCollection.features.map(poiFromFeature)
+    level2Pois.value = level2Collection.features.map(poiFromFeature)
     metroLines.value = lines
     metroStations.value = stations
     await refreshRuntimePois()
@@ -112,7 +102,9 @@ const runtimePois = ref<Poi[]>([])
 
 async function refreshRuntimePois(): Promise<void> {
   const [ovs, customs] = await Promise.all([loadOverrides(), loadCustomPois()])
-  runtimePois.value = resolvePois(pois.value, ovs, customs)
+  // 系统景点 + 二级系统景点 合并后再叠加校准/自建，保证发布下拉包含二级景点（需求 F-12.5）
+  const system = [...pois.value, ...level2Pois.value]
+  runtimePois.value = resolvePois(system, ovs, customs)
 }
 
 /** 落点或校准后，同步刷新发布面板与落点面板 */
@@ -159,27 +151,27 @@ onMounted(() => {
           ref="mapRef"
           :city="city"
           :pois="pois"
+          :level2-pois="level2Pois"
+          :show-level2="showLevel2"
           :metro-lines="metroLines"
           :metro-stations="metroStations"
           :selected-poi-id="selectedPoiId"
           @select-poi="selectPoi"
           @viewport-change="(v) => (viewport = v)"
+          @toggle-level2="showLevel2 = !showLevel2"
         />
       </section>
 
       <aside class="side-pane">
-        <section class="card">
+        <section v-if="false" class="card">
           <h2>数据包</h2>
           <dl class="kv">
             <div><dt>城市</dt><dd>{{ city?.name ?? '—' }}（{{ city?.id ?? '—' }}）</dd></div>
             <div><dt>景点</dt><dd>{{ pois.length }} 个</dd></div>
+            <div v-if="level2Pois.length"><dt>二级景点</dt><dd>{{ level2Pois.length }} 个（zoom≥15 可见）</dd></div>
             <div><dt>地铁线路</dt><dd>{{ metroLines.length }} 条</dd></div>
             <div><dt>关键站点</dt><dd>{{ metroStations.length }} 个（换乘 {{ transferStationCount }}）</dd></div>
             <div><dt>坐标口径</dt><dd>存储 WGS-84 · 渲染 GCJ-02</dd></div>
-            <div v-if="spread">
-              <dt>最远景点</dt>
-              <dd>{{ spread.poi.name }} · {{ formatDistance(spread.distance) }}</dd>
-            </div>
           </dl>
         </section>
 
@@ -191,7 +183,16 @@ onMounted(() => {
           @changed="onDropChanged"
         />
 
+        <PoiManager
+          :system-pois="pois"
+          :level2-system="level2Pois"
+          :city-center="city?.center ?? null"
+          @changed="onDropChanged"
+        />
+
         <PublishPanel :pois="runtimePois" :city-id="city?.id ?? 'nanjing'" />
+
+        <StatsPanel :pois="runtimePois" />
 
         <BackupPanel />
 
@@ -221,7 +222,7 @@ onMounted(() => {
           <p v-else class="muted small">点地图上的景点查看详情（坐标转换结果也会显示在这里）。</p>
         </section>
 
-        <section class="card">
+        <section v-if="false" class="card">
           <h2>项目进度</h2>
           <ul class="checklist">
             <li class="done">阶段 0 环境与骨架（Vite + Node 服务 + 局域网二维码）</li>

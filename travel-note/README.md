@@ -16,8 +16,12 @@ npm install          # 本机已用 npm（pnpm 全局 store 在本机无写权�
 npm run dev          # 开发：Vite，端口 5173，热更新
 # 终端会打印局域网地址 + ASCII 二维码，手机扫码直接打开
 
-npm run build && npm start   # 生产：构建后由 Node 服务托管，端口 8787
+npm run build && npm start   # 生产：构建后由 Node 服务托管，端口 8787（&& 在 Linux/macOS 可用）
 ```
+
+> **跨平台说明（Windows cmd / PowerShell）**：`&&` 在 Windows 的 cmd 里不可用，
+> 请分两步：先 `npm run build`，完成后**另开一个终端**再 `npm start`。
+> `npm run dev` 是长驻进程，直接运行即可，不需要后台符 `&`。
 
 两条命令都会在终端打印这样一块面板：
 

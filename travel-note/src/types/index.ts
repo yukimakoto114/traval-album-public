@@ -68,6 +68,8 @@ export interface Photo {
   gpsSource: GpsSource
   gpsAccuracy: GpsAccuracy
   exif: PhotoExif
+  /** 照片说明（caption），一句文字，发布后大图可见（需求 F-10.3，可空） */
+  caption?: string
   /** 原图在 IndexedDB blobs 表中的键 */
   blobKey: string
   /** 动态照片视频键；非动态照片为空（规则 4、5） */
@@ -96,6 +98,14 @@ export interface Poi {
   category?: string
   guideId?: Id
   coverPhotoId?: Id
+  /** 景点层级：1 级主景点 / 2 级小景点（需求 F-12） */
+  level?: 1 | 2
+  /** 二级景点从属的主景点 id（从属小景点有，独立小景点无） */
+  parentId?: Id
+  /** 推荐景点：圆点更大更醒目（需求 F-17.3） */
+  recommended?: boolean
+  /** 景点描述（需求 F-10.2，可空） */
+  description?: string
 }
 
 /** 位置校准覆盖层，写入 poiOverrides，可清除以恢复数据包坐标 */
@@ -130,6 +140,8 @@ export interface Trip {
   startDate: string
   /** YYYY-MM-DD */
   endDate: string
+  /** 旅行（全局）描述（需求 F-10.1，可空） */
+  description?: string
 }
 
 export interface Publish {

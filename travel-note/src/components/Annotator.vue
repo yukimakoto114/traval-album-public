@@ -2,14 +2,13 @@
 /**
  * 图片批注层（PLAN 阶段 6 · P6-4）
  *
- * 批注坐标一律归一化到 0–1（需求 F-5.3）：
- * 无论图片在屏幕上显示成多大、窗口如何缩放，批注都相对图片本身，换窗口尺寸不错位。
- * 形状用 SVG 渲染（rect/circle/arrow 允许随容器拉伸），文字用 HTML 定位（避免被拉伸变形）。
+ * 批注坐标一律归一化到 0–1（需求 F-5.3），换窗口尺寸不错位。
+ * 只做形状批注（框/圈/箭头）；文字说明改为「图片下方 caption」，不在图上叠加文字（v6）。
  */
 import { computed, ref } from 'vue'
 import type { Annotation } from '@/types'
 
-type Tool = 'rect' | 'circle' | 'arrow' | 'text' | null
+type Tool = 'rect' | 'circle' | 'arrow' | null
 
 const props = defineProps<{
   annotations: Annotation[]
@@ -23,11 +22,8 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLDivElement | null>(null)
 const draft = ref<Annotation | null>(null)
-const textDraft = ref<{ x: number; y: number } | null>(null)
-const textInput = ref('')
 
 const shapes = computed(() => props.annotations.filter((a) => a.type !== 'text'))
-const texts = computed(() => props.annotations.filter((a) => a.type === 'text'))
 
 function toNorm(clientX: number, clientY: number): { x: number; y: number } {
   const el = containerRef.value
@@ -46,11 +42,6 @@ function newId(): string {
 function onPointerDown(e: PointerEvent): void {
   if (!props.tool) return
   const p = toNorm(e.clientX, e.clientY)
-  if (props.tool === 'text') {
-    textDraft.value = p
-    textInput.value = ''
-    return
-  }
   draft.value = { id: 'draft', type: props.tool, x: p.x, y: p.y, w: 0, h: 0, color: props.color, createdAt: Date.now() }
   ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
 }
@@ -67,18 +58,6 @@ function onPointerUp(): void {
   draft.value = null
   if (Math.abs(d.w) < 0.006 && Math.abs(d.h) < 0.006) return
   emit('update', [...props.annotations, { ...d, id: newId() }])
-}
-
-function commitText(): void {
-  if (!textDraft.value) return
-  const pos = textDraft.value
-  textDraft.value = null
-  const content = textInput.value.trim()
-  if (!content) return
-  emit('update', [
-    ...props.annotations,
-    { id: newId(), type: 'text', x: pos.x, y: pos.y, w: 0, h: 0, text: content, color: props.color, createdAt: Date.now() },
-  ])
 }
 
 function removeAnnotation(id: string): void {
@@ -162,19 +141,6 @@ function circleBox(a: Annotation): { cx: number; cy: number; rx: number; ry: num
         />
       </template>
     </svg>
-
-    <span
-      v-for="a in texts"
-      :key="a.id"
-      class="ann-text"
-      :style="{ left: a.x * 100 + '%', top: a.y * 100 + '%', color: a.color, borderColor: a.color }"
-      @click.stop="removeAnnotation(a.id)"
-    >{{ a.text }}</span>
-
-    <div v-if="textDraft" class="ann-text-input" :style="{ left: textDraft.x * 100 + '%', top: textDraft.y * 100 + '%' }">
-      <input v-model="textInput" type="text" placeholder="输入批注文字" @keyup.enter="commitText" @keyup.esc="textDraft = null" @click.stop />
-      <button type="button" @click.stop="commitText">✓</button>
-    </div>
   </div>
 </template>
 
@@ -183,12 +149,4 @@ function circleBox(a: Annotation): { cx: number; cy: number; rx: number; ry: num
 .annotator-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .ann-shape { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: stroke; cursor: pointer; }
 .ann-draft { stroke-dasharray: 4 3; }
-.ann-text {
-  position: absolute; transform: translate(-50%, -50%); font-size: 13px; font-weight: 700;
-  padding: 1px 5px; border: 1px solid; border-radius: 4px; background: rgba(0, 0, 0, 0.55);
-  cursor: pointer; white-space: nowrap; pointer-events: auto;
-}
-.ann-text-input { position: absolute; transform: translate(0, -50%); display: flex; gap: 4px; z-index: 5; }
-.ann-text-input input { width: 160px; background: rgba(10, 13, 20, 0.9); border: 1px solid #4f9cf9; border-radius: 6px; color: #e8eefc; padding: 4px 8px; font-size: 13px; }
-.ann-text-input button { background: #4f9cf9; color: #04101f; border: none; border-radius: 6px; padding: 0 10px; font-weight: 700; }
 </style>

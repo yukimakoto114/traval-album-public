@@ -20,14 +20,36 @@ const props = defineProps<{
   metroLines: MetroLineFeature[]
   metroStations: MetroStationFeature[]
   selectedPoiId?: string | null
+  /** 二级景点（需求 F-12） */
+  level2Pois?: Poi[]
+  /** 二级景点是否显示（需求 F-12.3） */
+  showLevel2?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'select-poi', poiId: string): void
   (e: 'viewport-change', payload: { lng: number; lat: number; zoom: number }): void
+  (e: 'toggle-level2'): void
 }>()
 
 const VIEWPORT_KEY = 'travel-note:viewport'
+
+/** 地铁线官方标志色权威覆盖（需求 F-11.4）：数据文件个别线颜色有误时在此兜底 */
+const METRO_COLOR_OVERRIDE: Record<string, string> = {
+  '1': '#00A0E9', // 蓝
+  '2': '#E4002B', // 红
+  '3': '#00843D', // 深绿
+  '4': '#7A1FA2', // 高饱和紫
+  '5': '#F7B500', // 黄
+  '6': '#00A8A8', // 青
+  '7': '#F0A0C0', // 粉
+  '10': '#C4A06A', // 棕
+}
+
+/** 铁路枢纽站点（需求 F-11.2：单独加粗加大） */
+function isImportantStation(name: string): boolean {
+  return /南京站|南京南站|南京西站/.test(name)
+}
 
 const containerRef = ref<HTMLDivElement | null>(null)
 const map = shallowRef<L.Map | null>(null)
@@ -42,8 +64,11 @@ const failedTiles = ref(0)
 let tileLayer: L.TileLayer | null = null
 let metroGroup: L.LayerGroup | null = null
 let poiCluster: L.MarkerClusterGroup | null = null
+let level2Group: L.LayerGroup | null = null
+let stationGroup: L.LayerGroup | null = null
 
 const poiMarkers = new Map<string, L.Marker>()
+const level2Markers = new Map<string, L.Marker>()
 
 /** WGS-84 → Leaflet [lat, lng]（GCJ-02） */
 function toLatLng(pos: LngLat): L.LatLngExpression {
@@ -95,6 +120,28 @@ function applyBaseMap(id: BaseMapId): void {
     failedTiles.value += 1
   })
   tileLayer.addTo(instance)
+}
+
+/** 同步各缩放档位 class，驱动标签渐隐（F-17.1）与二级景点显隐（F-12.2） */
+function applyZoomClasses(): void {
+  const instance = map.value
+  if (!instance) return
+  const z = instance.getZoom()
+  const el = instance.getContainer()
+  el.classList.toggle('leaflet-low-zoom', z < 12)
+  el.classList.toggle('leaflet-mid-zoom', z >= 12 && z < 15)
+  el.classList.toggle('leaflet-hi-zoom', z >= 15)
+  if (level2Group) {
+    const show = props.showLevel2 !== false && z >= 15
+    if (show && !instance.hasLayer(level2Group)) level2Group.addTo(instance)
+    else if (!show && instance.hasLayer(level2Group)) instance.removeLayer(level2Group)
+  }
+  // 地铁站仅 zoom≥13 显示（低缩放时只留线路，避免 182 个站点挤在一起）
+  if (stationGroup) {
+    const showStations = z >= 13
+    if (showStations && !instance.hasLayer(stationGroup)) stationGroup.addTo(instance)
+    else if (!showStations && instance.hasLayer(stationGroup)) instance.removeLayer(stationGroup)
+  }
 }
 
 function buildPoiMarkers(): void {
@@ -157,42 +204,93 @@ function buildPoiMarkers(): void {
   if (showPoi.value && !instance.hasLayer(poiCluster)) poiCluster.addTo(instance)
 }
 
+/** 二级景点图层（需求 F-12.2）：从属小景点空心小圆点，独立小景点稍大实心 */
+function buildLevel2Markers(): void {
+  const instance = map.value
+  if (!instance || !level2Group) return
+  level2Group.clearLayers()
+  level2Markers.clear()
+
+  for (const poi of props.level2Pois ?? []) {
+    if (!isValidLngLat(poi.pos.lng, poi.pos.lat)) continue
+    const independent = !poi.parentId
+    const size = independent ? 10 : 8
+    const fill = independent ? '#35c48b' : 'transparent'
+    const border = independent ? '2px solid #fff' : '2px solid #35c48b'
+
+    const dotStyle = [
+      'display:block', 'width:' + size + 'px', 'height:' + size + 'px', 'border-radius:50%',
+      'background:' + fill, 'border:' + border, 'box-shadow:0 0 0 3px rgba(53,196,139,.25)',
+    ].join(';')
+
+    const labelStyle = [
+      'position:absolute', 'left:' + (size + 3) + 'px', 'top:-3px', 'display:inline-block',
+      'white-space:nowrap', 'writing-mode:horizontal-tb', 'font-size:11px', 'font-weight:700',
+      'line-height:1.2', 'color:#000', 'background:rgba(255,255,255,.92)',
+      'border:1px solid rgba(0,0,0,.14)', 'border-radius:3px', 'padding:1px 4px',
+      'pointer-events:none', 'min-width:max-content',
+    ].join(';')
+
+    const marker = L.marker(toLatLng(poi.pos), {
+      icon: L.divIcon({
+        className: 'poi-level2-marker' + (independent ? ' is-independent' : ''),
+        html: '<span style="' + dotStyle + '"></span><span style="' + labelStyle + '">' + escapeHtml(poi.name) + '</span>',
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2],
+      }),
+      title: poi.name,
+    })
+    marker.on('click', () => emit('select-poi', poi.id))
+    marker.bindTooltip(poi.name, { direction: 'top', offset: [0, -4], opacity: 0.92 })
+    level2Markers.set(poi.id, marker)
+    level2Group.addLayer(marker)
+  }
+  applyZoomClasses()
+}
+
 function buildMetro(): void {
   const instance = map.value
   if (!instance || !metroGroup) return
   metroGroup.clearLayers()
+  stationGroup?.clearLayers()
 
   for (const line of props.metroLines) {
     const latLngs = line.geometry.coordinates
       .filter(([lng, lat]) => isValidLngLat(lng, lat))
       .map(([lng, lat]) => toLatLng({ lng, lat }))
     if (latLngs.length < 2) continue
+    const color = METRO_COLOR_OVERRIDE[line.properties.code] ?? line.properties.color
+    // 透明宽命中线：放大判定范围，鼠标靠近即可命中（需求 F-11.1）
+    L.polyline(latLngs, { color: 'transparent', weight: 12, opacity: 0, interactive: true })
+      .bindTooltip(line.properties.name, { sticky: true })
+      .addTo(metroGroup)
     L.polyline(latLngs, {
-      color: line.properties.color,
+      color,
       weight: 4,
       opacity: 0.9,
       lineCap: 'round',
       lineJoin: 'round',
-      // 真实走向点较多，关闭平滑以避免低缩放级别抖动
+      interactive: false,
       smoothFactor: 1.2,
-    })
-      .bindTooltip(line.properties.name, { sticky: true })
-      .addTo(metroGroup)
+    }).addTo(metroGroup)
   }
 
   for (const station of props.metroStations) {
     const [lng, lat] = station.geometry.coordinates
     if (!isValidLngLat(lng, lat)) continue
     const transfer = station.properties.transfer === true
+    const important = isImportantStation(station.properties.name)
+    const radius = important ? 7 : transfer ? 5 : 3.5
+    const weight = important ? 3 : transfer ? 2 : 1.5
     L.circleMarker(toLatLng({ lng, lat }), {
-      radius: transfer ? 5 : 3.5,
+      radius,
       color: '#ffffff',
-      weight: transfer ? 2 : 1.5,
-      fillColor: transfer ? '#f2a93b' : '#8fa4c8',
+      weight,
+      fillColor: transfer || important ? '#f2a93b' : '#8fa4c8',
       fillOpacity: 1,
     })
-      .bindTooltip(`${station.properties.name}${transfer ? '（换乘）' : ''}`, { direction: 'top', offset: [0, -4] })
-      .addTo(metroGroup)
+      .bindTooltip(`${station.properties.name}${transfer ? '（换乘）' : ''}${important ? '（枢纽）' : ''}`, { direction: 'top', offset: [0, -4] })
+      .addTo(stationGroup ?? metroGroup)
   }
 
   if (showMetro.value && !instance.hasLayer(metroGroup)) metroGroup.addTo(instance)
@@ -200,7 +298,7 @@ function buildMetro(): void {
 
 function focusPoi(poiId: string): void {
   const instance = map.value
-  const marker = poiMarkers.get(poiId)
+  const marker = poiMarkers.get(poiId) ?? level2Markers.get(poiId)
   if (!instance || !marker) return
   instance.flyTo(marker.getLatLng(), Math.max(instance.getZoom(), 15), { duration: 0.6 })
   marker.openTooltip()
@@ -250,21 +348,22 @@ onMounted(() => {
     metroGroup = L.layerGroup()
     poiCluster = L.markerClusterGroup({
       maxClusterRadius: 46,
-      disableClusteringAtZoom: 12,
+      disableClusteringAtZoom: 13,
       showCoverageOnHover: false,
       spiderfyOnMaxZoom: true,
     })
+    level2Group = L.layerGroup()
+    stationGroup = L.layerGroup()
 
     map.value = instance
     applyBaseMap(baseMapId.value)
     buildMetro()
     buildPoiMarkers()
+    buildLevel2Markers()
 
     instance.on('moveend', saveViewport)
-    instance.on('zoomend', () => {
-      instance.getContainer().classList.toggle('leaflet-low-zoom', instance.getZoom() < 12)
-    })
-    instance.getContainer().classList.toggle('leaflet-low-zoom', instance.getZoom() < 12)
+    instance.on('zoomend', applyZoomClasses)
+    applyZoomClasses()
   } catch (err) {
     status.value = 'error'
     errorMessage.value = err instanceof Error ? err.message : String(err)
@@ -273,13 +372,22 @@ onMounted(() => {
 
 watch(baseMapId, (id) => applyBaseMap(id))
 watch(() => props.pois, () => buildPoiMarkers(), { deep: false })
+watch(() => props.level2Pois, () => buildLevel2Markers(), { deep: false })
+watch(() => props.showLevel2, () => applyZoomClasses())
 watch(() => [props.metroLines, props.metroStations], () => buildMetro(), { deep: false })
 watch(
   () => props.selectedPoiId,
   (id) => {
+    // 选中 Marker 高亮并置顶（需求 F-17.2）
     for (const [poiId, marker] of poiMarkers) {
       const el = marker.getElement()
       if (el) el.classList.toggle('is-selected', poiId === id)
+      marker.setZIndexOffset(poiId === id ? 1000 : 0)
+    }
+    for (const [poiId, marker] of level2Markers) {
+      const el = marker.getElement()
+      if (el) el.classList.toggle('is-selected', poiId === id)
+      marker.setZIndexOffset(poiId === id ? 1000 : 0)
     }
   },
 )
@@ -317,6 +425,13 @@ onBeforeUnmount(() => {
         <button class="map-toggle" :class="{ 'is-on': showPoi }" type="button" @click="togglePoi">
           景点 {{ props.pois.length }}
         </button>
+        <button
+          v-if="(props.level2Pois?.length ?? 0) > 0"
+          class="map-toggle"
+          :class="{ 'is-on': props.showLevel2 !== false }"
+          type="button"
+          @click="emit('toggle-level2')"
+        >二级 {{ props.level2Pois?.length ?? 0 }}</button>
       </div>
     </div>
 
@@ -502,10 +617,38 @@ onBeforeUnmount(() => {
   display: none;
 }
 
+/* 标签随缩放渐隐（需求 F-17.1）：12–14 半透明，≥15 完整 */
+.leaflet-mid-zoom .poi-marker__label {
+  opacity: 0.55;
+}
+
+.leaflet-hi-zoom .poi-marker__label {
+  opacity: 1;
+}
+
 .poi-marker.is-selected .poi-marker__dot {
   background: #f2a93b;
   box-shadow: 0 0 0 6px rgba(242, 169, 59, 0.3);
   transform: scale(1.15);
+}
+
+/* 二级景点标记（需求 F-12.2） */
+.poi-level2-marker {
+  background: transparent !important;
+  border: none !important;
+  width: auto !important;
+  height: auto !important;
+  white-space: nowrap !important;
+}
+
+.poi-level2-marker.is-selected {
+  filter: brightness(1.3);
+}
+
+/* 去掉点击线路/要素后的黑色 focus 描边（需求 F-11.3） */
+.leaflet-interactive:focus {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .leaflet-container {

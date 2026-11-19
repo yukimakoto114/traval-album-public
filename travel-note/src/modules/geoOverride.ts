@@ -42,17 +42,30 @@ export async function clearOverride(poiId: string): Promise<void> {
   await db.delete(STORES.poiOverrides, poiId)
 }
 
-/** 新建自建地点（需求 F-4.1） */
-export async function createCustomPoi(name: string, pos: LngLat): Promise<Poi> {
+/** 新建自建地点（需求 F-4.1 / F-12.4：可指定 level 与 parentId 作为二级景点） */
+export async function createCustomPoi(
+  name: string,
+  pos: LngLat,
+  opts: { level?: 1 | 2; parentId?: string; description?: string } = {},
+): Promise<Poi> {
   const db = await getDb()
   const poi: Poi = {
     id: 'custom-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
     name: name.trim() || '未命名地点',
     pos,
     type: 'custom',
+    level: opts.level ?? 1,
+    parentId: opts.parentId ?? undefined,
+    description: opts.description ?? undefined,
   }
   await db.put(STORES.poisCustom, poi)
   return poi
+}
+
+/** 更新自建地点（名称/位置/层级/从属/描述，需求 F-12） */
+export async function updateCustomPoi(poi: Poi): Promise<void> {
+  const db = await getDb()
+  await db.put(STORES.poisCustom, poi)
 }
 
 /** 删除自建地点（需求 F-4.9：被引用时需二次确认，确认由 UI 负责） */

@@ -7,8 +7,8 @@
 import { computed, ref, watch } from 'vue'
 import type { Guide } from '@/types/city'
 import type { Annotation, Note, Photo, Poi } from '@/types'
-import { listPhotos, listNotes, createNote, deleteNote, saveAnnotations, getThumbBlob } from '@/modules/db'
-import { loadGuide } from '@/modules/cityData'
+import { listPhotos, listNotes, createNote, deleteNote, saveAnnotations, saveCaption, getThumbBlob } from '@/modules/db'
+import { loadGuide, resolveGuideImage } from '@/modules/cityData'
 import { dayKey } from '@/modules/import'
 import PhotoLightbox from './PhotoLightbox.vue'
 
@@ -24,6 +24,7 @@ const emit = defineEmits<{
 
 const guide = ref<Guide | null>(null)
 const guideLoading = ref(false)
+const guideImageUrl = ref<string | null>(null)
 const photos = ref<Photo[]>([])
 const notes = ref<Note[]>([])
 const dateFilter = ref('all')
@@ -71,9 +72,11 @@ async function refresh(): Promise<void> {
   if (props.poi.guideId) {
     guideLoading.value = true
     guide.value = await loadGuide(props.cityId, props.poi.guideId)
+    guideImageUrl.value = guide.value?.image ? resolveGuideImage(props.cityId, guide.value.image) : null
     guideLoading.value = false
   } else {
     guide.value = null
+    guideImageUrl.value = null
   }
 }
 
@@ -97,9 +100,10 @@ async function removeNote(id: string): Promise<void> {
   await refresh()
 }
 
-async function onSaveAnnotations(annotations: Annotation[]): Promise<void> {
+async function onSaveAnnotations(annotations: Annotation[], caption: string): Promise<void> {
   if (!lightboxPhoto.value) return
   await saveAnnotations(lightboxPhoto.value.id, annotations)
+  await saveCaption(lightboxPhoto.value.id, caption)
   lightboxPhoto.value = null
   await refresh()
 }
@@ -128,6 +132,7 @@ watch(() => props.poi.id, () => {
         <div class="pd-title">
           <h2>{{ poi.name }}</h2>
           <p class="pd-sub">{{ poi.category ?? '未分类' }} · {{ poi.type === 'scenic' ? '系统景点' : '自建地点' }}</p>
+          <p v-if="poi.description" class="pd-desc">{{ poi.description }}</p>
         </div>
         <div class="pd-head-actions">
           <button class="pd-btn" type="button" @click="emit('focus', poi.id)">地图定位</button>
@@ -140,6 +145,7 @@ watch(() => props.poi.id, () => {
           <h3>攻略</h3>
           <div v-if="guideLoading" class="pd-muted">加载中…</div>
           <div v-else-if="guide" class="guide">
+            <img v-if="guideImageUrl" :src="guideImageUrl" :alt="guide.title" class="guide-img" />
             <p v-if="guide.subtitle" class="guide-sub">{{ guide.subtitle }}</p>
             <dl class="guide-meta">
               <div v-if="guide.district"><dt>区域</dt><dd>{{ guide.district }}</dd></div>
@@ -221,6 +227,8 @@ watch(() => props.poi.id, () => {
 .pd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #22304a; flex: none; }
 .pd-title h2 { margin: 0; font-size: 18px; }
 .pd-sub { margin: 3px 0 0; font-size: 12px; color: #93a2bf; }
+.pd-desc { margin: 6px 0 0; font-size: 12.5px; color: #c9d8ff; line-height: 1.6; }
+.guide-img { width: 100%; border-radius: 10px; margin: 0 0 8px; aspect-ratio: 16 / 9; object-fit: cover; background: #0b1220; }
 .pd-head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .pd-btn { background: #111725; border: 1px solid #22304a; color: #93a2bf; border-radius: 8px; padding: 5px 10px; font-size: 12px; }
 .pd-btn-primary { background: #4f9cf9; color: #04101f; border: none; font-weight: 600; }

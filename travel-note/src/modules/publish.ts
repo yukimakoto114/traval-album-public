@@ -26,6 +26,8 @@ export interface PublishPhotoPayload {
     takenAt: number | null
     day: string
     poiId?: string
+    caption?: string
+    annotations?: Array<{ type: string; x: number; y: number; w: number; h: number; color: string; text?: string }>
     // 故意不含 gps / model / exif 字段
   }
 }
@@ -36,6 +38,10 @@ export interface PublishManifest {
   tripTitle: string
   cityId: string
   createdAt: string
+  /** 旅行（全局）描述（需求 F-10.1，可空） */
+  description?: string
+  /** 封面图文件名（需求 F-14.1），默认第一张 */
+  cover?: string
   /** 日期范围，用于封面展示 */
   dateRange: { start: string; end: string } | null
   photoCount: number
@@ -48,10 +54,12 @@ export interface PublishManifest {
     takenAt: number | null
     day: string
     poiId?: string
+    caption?: string
+    annotations?: Array<{ type: string; x: number; y: number; w: number; h: number; color: string; text?: string }>
     w?: number
     h?: number
   }>
-  pois: Array<{ id: string; name: string; category?: string }>
+  pois: Array<{ id: string; name: string; category?: string; description?: string }>
 }
 
 export interface PublishPayload {
@@ -96,7 +104,7 @@ export function dateKey(takenAt: number | null): string {
 export async function buildPublishPayload(
   photos: Photo[],
   allPois: Poi[],
-  options: { tripTitle: string; cityId: string; trip?: Trip | null; notes?: Note[] },
+  options: { tripTitle: string; cityId: string; trip?: Trip | null; notes?: Note[]; description?: string; coverName?: string },
 ): Promise<PublishPayload> {
   const selected = photos.slice().sort((a, b) => (a.takenAt ?? 0) - (b.takenAt ?? 0))
   const payloadPhotos: PublishPhotoPayload[] = []
@@ -126,9 +134,18 @@ export async function buildPublishPayload(
         takenAt: photo.takenAt,
         day: dateKey(photo.takenAt),
         poiId: photo.poiId,
+        caption: photo.caption,
+        annotations: photo.annotations?.map((a) => ({ type: a.type, x: a.x, y: a.y, w: a.w, h: a.h, color: a.color, text: a.text })),
       },
     })
   }
+
+  // 封面图：coverName 传入的是照片 id，这里映射为发布产物里的文件名（需求 F-14.1）
+  const idToName = new Map<string, string>()
+  for (let i = 0; i < selected.length; i += 1) {
+    idToName.set(selected[i].id, photoName(i))
+  }
+  const coverPublished = options.coverName ? idToName.get(options.coverName) : undefined
 
   const usedPoiIds = new Set(payloadPhotos.map((p) => p.meta.poiId).filter(Boolean) as string[])
   const pois = allPois.filter((p) => usedPoiIds.has(p.id))
@@ -153,6 +170,8 @@ export async function buildPublishPayload(
     tripTitle: options.tripTitle,
     cityId: options.cityId,
     createdAt: new Date().toISOString(),
+    description: options.description,
+    cover: coverPublished ?? payloadPhotos[0]?.name,
     dateRange,
     photoCount: payloadPhotos.length,
     noteCount: options.notes?.length ?? 0,
@@ -162,8 +181,10 @@ export async function buildPublishPayload(
       takenAt: p.meta.takenAt,
       day: p.meta.day,
       poiId: p.meta.poiId,
+      caption: p.meta.caption,
+      annotations: p.meta.annotations,
     })),
-    pois: pois.map((p) => ({ id: p.id, name: p.name, category: p.category })),
+    pois: pois.map((p) => ({ id: p.id, name: p.name, category: p.category, description: p.description })),
   }
 
   if (skipped.length > 0) {

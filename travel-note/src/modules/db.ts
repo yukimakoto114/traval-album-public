@@ -221,6 +221,16 @@ export async function saveAnnotations(photoId: string, annotations: Annotation[]
   return next
 }
 
+/** 保存照片说明（caption，需求 F-10.3），文字在图片下方展示 */
+export async function saveCaption(photoId: string, caption: string): Promise<Photo | null> {
+  const db = await getDb()
+  const photo = await db.get(STORES.photos, photoId)
+  if (!photo) return null
+  const next: Photo = { ...photo, caption: caption || undefined }
+  await db.put(STORES.photos, next)
+  return next
+}
+
 // ---- 日记（PLAN 阶段 6 · 相关日记） ----
 
 /** 列出全部日记，按更新时间倒序 */
