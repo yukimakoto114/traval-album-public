@@ -1,0 +1,195 @@
+/* 展示端组件样式（补充 showcase.css 的基础样式） */
+
+.sc-shell { min-height: 100vh; padding-bottom: 62px; }
+
+.sc-center { display: grid; place-content: center; min-height: 60vh; color: var(--dim); font-size: 14px; text-align: center; gap: 6px; padding: 0 24px; }
+.sc-error strong { color: #ff8899; }
+.sc-hint { color: var(--faint); font-size: 12.5px; }
+
+/* ---------- 封面 ---------- */
+.sc-cover { position: relative; min-height: calc(100vh - 62px); display: flex; flex-direction: column; justify-content: flex-end; }
+.sc-cover-img { position: absolute; inset: 0; overflow: hidden; }
+.sc-cover-img img { width: 100%; height: 100%; object-fit: cover; filter: blur(1px) brightness(.72); transform: scale(1.03); }
+.sc-cover-mask { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,13,18,.15) 0%, rgba(11,13,18,.55) 55%, rgba(11,13,18,.96) 100%); }
+.sc-cover-body { position: relative; padding: 28px 22px 36px; }
+.sc-eyebrow { margin: 0 0 6px; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
+.sc-cover-body h1 { margin: 0 0 10px; font-size: clamp(26px, 7vw, 38px); line-height: 1.2; letter-spacing: -.01em; }
+.sc-meta { margin: 0 0 20px; color: var(--dim); font-size: 13.5px; }
+.sc-cover-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ---------- 按钮 ---------- */
+.sc-btn { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); color: var(--text); border-radius: 11px; padding: 10px 18px; font-size: 14px; backdrop-filter: blur(6px); }
+.sc-btn-primary { background: var(--accent); border-color: transparent; color: #06131f; font-weight: 600; }
+
+/* ---------- 地图 ---------- */
+.sc-mapview { position: relative; height: calc(100vh - 62px); }
+.sc-map { position: absolute; inset: 0; background: #0b1220; }
+/* 桌面上停靠右侧 1/3，让地图和照片都能看清；手机上仍是底部抽屉 */
+.sc-poi-panel {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 600;
+  background: rgba(20, 23, 31, 0.97);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  max-height: 56vh;
+  overflow-y: auto;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+.sc-poi-panel h3 { margin: 0 0 2px; font-size: 17px; }
+.sc-close { position: absolute; right: 8px; top: 6px; background: none; border: none; color: var(--dim); font-size: 22px; line-height: 1; padding: 4px 8px; }
+
+/* ---------- 相册 ---------- */
+.sc-album { padding: 18px 12px 8px; }
+.sc-day { margin-bottom: 22px; }
+.sc-day-title { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--dim); }
+.sc-count { font-size: 11px; font-weight: 500; color: var(--faint); background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
+
+/* ---------- 网格 ---------- */
+.sc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+/* 每个格子是一个按钮：语义正确，且方便统一放大提示 */
+.sc-cell {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: none;
+  background: var(--card);
+  border-radius: 5px;
+  overflow: hidden;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+}
+.sc-cell img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: transform 0.15s ease;
+}
+.sc-cell:active img { transform: scale(0.97); }
+.sc-zoom {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0.85;
+}
+/* 面板内的照片网格：面板拉宽后同步放大缩略图 */
+.sc-grid-sm { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+
+@media (min-width: 640px) {
+  .sc-grid { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  /* 右侧固定占 1/3 视口宽，最小 360px 保证两列大图 */
+  .sc-poi-panel {
+    left: auto;
+    right: 12px;
+    bottom: 12px;
+    top: 12px;
+    width: clamp(360px, 33vw, 560px);
+    max-height: none;
+  }
+  .sc-grid-sm { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .sc-poi-panel h3 { font-size: 19px; }
+}
+
+/* ---------- 底部导航 ---------- */
+.sc-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 800; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); background: rgba(11,13,18,.96); border-top: 1px solid var(--border); backdrop-filter: blur(12px); }
+.sc-nav button { background: none; border: none; color: var(--faint); font-size: 12.5px; padding: 8px 0; border-radius: 9px; }
+.sc-nav button.is-on { color: var(--accent); background: rgba(107,169,255,.12); }
+
+/* ---------- 大图 ---------- */
+/* 大图：显式 width/height:auto，否则部分移动端浏览器会把 img 撑满容器导致比例失真 */
+.sc-lightbox { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.94); display: flex; align-items: center; justify-content: center; padding: 44px 16px; }
+.sc-lightbox img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100vh - 120px);
+  object-fit: contain;
+  object-position: center;
+  border-radius: 4px;
+  /* 缩放与平移由 JS 控制 transform，这里只声明变换原点 */
+  transform-origin: center center;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+  touch-action: none;
+}
+.sc-lb-close { position: absolute; top: 10px; right: 12px; background: none; border: none; color: #fff; font-size: 30px; line-height: 1; padding: 6px 10px; }
+.sc-lb-prev, .sc-lb-next { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,.12); border: none; color: #fff; font-size: 28px; line-height: 1; width: 42px; height: 42px; border-radius: 50%; }
+.sc-lb-prev { left: 8px; }
+.sc-lb-next { right: 8px; }
+.sc-lb-prev:disabled, .sc-lb-next:disabled { opacity: .25; }
+.sc-lb-meta { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); margin: 0; color: rgba(255,255,255,.75); font-size: 12.5px; display: flex; align-items: center; gap: 10px; }
+.sc-lb-zoom { color: rgba(255,255,255,.45); font-variant-numeric: tabular-nums; }
+
+/* 缩放工具条 */
+.sc-lb-tools { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.sc-lb-tools button {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(255,255,255,.14); border: none; color: #fff;
+  font-size: 17px; line-height: 1; display: grid; place-items: center;
+  backdrop-filter: blur(6px);
+}
+.sc-lb-tools button:active { background: rgba(255,255,255,.28); }
+
+/* 放大后允许拖动查看局部，触摸时不要触发页面滚动 */
+.sc-lightbox { touch-action: none; }
+
+/* ---------- Leaflet 覆盖 ---------- */
+.sc-marker { background: transparent; border: none; cursor: pointer; }
+/* 透明热区：覆盖圆点与标签的整块区域，扩大点击判定 */
+.sc-hit {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 8px;
+  /* 调试时把下面一行改成 rgba(255,0,0,.25) 可看到热区范围 */
+  background: transparent;
+}
+.sc-dot {
+  position: absolute;
+  left: 0;
+  top: 11px;
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 4px rgba(107,169,255,.25);
+}
+.sc-label {
+  position: absolute;
+  left: 15px;
+  top: 7px;
+  white-space: nowrap;
+  writing-mode: horizontal-tb;
+  font-size: 12px;
+  font-weight: 700;
+  color: #000;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 4px;
+  padding: 1px 5px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.sc-label b { color: #d9480f; }
+.leaflet-container { background: #0b1220; }
+.leaflet-control-attribution { background: rgba(10,13,18,.8) !important; color: var(--faint) !important; font-size: 10px !important; }

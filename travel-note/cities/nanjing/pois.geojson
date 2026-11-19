@@ -1,0 +1,552 @@
+{
+  "type": "FeatureCollection",
+  "meta": {
+    "city": "nanjing",
+    "coordSystem": "wgs84",
+    "count": 30,
+    "dataQuality": "approximate",
+    "note": "近似坐标，先用假数据验证链路，后续可写入 poiOverrides 校准（PLAN 铁律 3）"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "zhongshanling",
+        "name": "中山陵",
+        "category": "钟山风景区",
+        "type": "scenic",
+        "guideId": "sun-yat-sen-mausoleum",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.8536,
+          32.06
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "mingxiaoling",
+        "name": "明孝陵",
+        "category": "钟山风景区",
+        "type": "scenic",
+        "guideId": "ming-xiaoling-mausoleum",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.835,
+          32.058
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "linggusi",
+        "name": "灵谷寺",
+        "category": "钟山风景区",
+        "type": "scenic",
+        "guideId": "linggu-temple",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.865,
+          32.056
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "meilinggong",
+        "name": "美龄宫",
+        "category": "钟山风景区",
+        "type": "scenic",
+        "guideId": "meiling-palace",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.8385,
+          32.0645
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "zhongshan-zhiwuyuan",
+        "name": "中山植物园",
+        "category": "钟山风景区",
+        "type": "scenic",
+        "guideId": "nanjing-botanical-garden",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.835,
+          32.05
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "zijinshan-tianwentai",
+        "name": "紫金山天文台",
+        "category": "钟山风景区",
+        "type": "scenic",
+        "guideId": "purple-mountain-observatory",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.845,
+          32.065
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "xuanwuhu",
+        "name": "玄武湖公园",
+        "category": "玄武区",
+        "type": "scenic",
+        "guideId": "xuanwu-lake",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.795,
+          32.075
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "jimingsi",
+        "name": "鸡鸣寺",
+        "category": "玄武区",
+        "type": "scenic",
+        "guideId": "jiming-temple",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.7925,
+          32.0622
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "taicheng",
+        "name": "台城（明城墙）",
+        "category": "玄武区",
+        "type": "scenic",
+        "guideId": "taicheng-city-wall",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.79,
+          32.07
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "zongtongfu",
+        "name": "总统府",
+        "category": "玄武区",
+        "type": "scenic",
+        "guideId": "presidential-palace",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.7936,
+          32.0422
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "nanjing-bowuyuan",
+        "name": "南京博物院",
+        "category": "玄武区",
+        "type": "scenic",
+        "guideId": "nanjing-museum",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.8345,
+          32.0428
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "jiangning-zhizao",
+        "name": "江宁织造博物馆",
+        "category": "玄武区",
+        "type": "scenic",
+        "guideId": "jiangning-silk-museum",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.7885,
+          32.0478
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "nanda-gulou",
+        "name": "南京大学鼓楼校区",
+        "category": "鼓楼区",
+        "type": "scenic",
+        "guideId": "nanjing-university",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.7741,
+          32.0571
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "zifeng-dasha",
+        "name": "紫峰大厦",
+        "category": "鼓楼区",
+        "type": "scenic",
+        "guideId": "zifeng-tower",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.7795,
+          32.0615
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "xinjiekou",
+        "name": "新街口",
+        "category": "秦淮区",
+        "type": "scenic",
+        "guideId": "xinjiekou",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.784,
+          32.0415
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "fuzimiao",
+        "name": "夫子庙",
+        "category": "秦淮区",
+        "type": "scenic",
+        "guideId": "confucius-temple",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.7899,
+          32.02
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "qinhuaihe",
+        "name": "秦淮河（画舫）",
+        "category": "秦淮区",
+        "type": "scenic",
+        "guideId": "qinhuai-river",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.787,
+          32.015
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "laomendong",
+        "name": "老门东",
+        "category": "秦淮区",
+        "type": "scenic",
+        "guideId": "laomendong",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.7845,
+          32.0095
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "zhonghuamen",
+        "name": "中华门瓮城",
+        "category": "秦淮区",
+        "type": "scenic",
+        "guideId": "zhonghua-gate",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.7745,
+          32.0055
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "nanjing-datusha",
+        "name": "侵华日军南京大屠杀遇难同胞纪念馆",
+        "category": "建邺区",
+        "type": "scenic",
+        "guideId": "nanjing-memorial-hall",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.7475,
+          32.0355
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "yuhuatai",
+        "name": "雨花台",
+        "category": "雨花台区",
+        "type": "scenic",
+        "guideId": "yuhuatai-memorial",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.7745,
+          31.9945
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "mochouhu",
+        "name": "莫愁湖",
+        "category": "建邺区",
+        "type": "scenic",
+        "guideId": "mochou-lake",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.7555,
+          32.0405
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "qingliangshan",
+        "name": "清凉山公园",
+        "category": "鼓楼区",
+        "type": "scenic",
+        "guideId": "qingliangshan-park",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.7625,
+          32.0485
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "changjiang-daqiao",
+        "name": "南京长江大桥",
+        "category": "鼓楼区",
+        "type": "scenic",
+        "guideId": "yangtze-river-bridge",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.7455,
+          32.1155
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "pukou-huochezhan",
+        "name": "浦口火车站",
+        "category": "浦口区",
+        "type": "scenic",
+        "guideId": "pukou-railway-station",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.7235,
+          32.1185
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "yuejianglou",
+        "name": "阅江楼",
+        "category": "鼓楼区",
+        "type": "scenic",
+        "guideId": "yuejiang-tower",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.748,
+          32.101
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "qixiashan",
+        "name": "栖霞山",
+        "category": "栖霞区",
+        "type": "scenic",
+        "guideId": "qixia-mountain",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.955,
+          32.148
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "tangshan",
+        "name": "汤山温泉",
+        "category": "江宁区",
+        "type": "scenic",
+        "guideId": "tangshan-hot-spring",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          119.045,
+          32.057
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "gaochun-laojie",
+        "name": "高淳老街",
+        "category": "高淳区",
+        "type": "scenic",
+        "guideId": "gaochun-old-street",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.8855,
+          31.556
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "niushoushan",
+        "name": "牛首山文化旅游区",
+        "category": "江宁区",
+        "type": "scenic",
+        "guideId": "niushoushan",
+        "coverPhotoId": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.745,
+          31.91
+        ]
+      }
+    }
+  ]
+}

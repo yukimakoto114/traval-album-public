@@ -1,0 +1,119 @@
+/* 全局样式：深色、移动优先，卡片式布局 */
+:root {
+  --bg: #0a0d14;
+  --bg-soft: #111725;
+  --card: #151d2e;
+  --card-border: #22304a;
+  --text: #e8eefc;
+  --text-dim: #93a2bf;
+  --text-faint: #63718c;
+  --accent: #4f9cf9;
+  --accent-soft: rgba(79, 156, 249, 0.14);
+  --ok: #35c48b;
+  --ok-soft: rgba(53, 196, 139, 0.14);
+  --warn: #f2a93b;
+  --warn-soft: rgba(242, 169, 59, 0.14);
+  --danger: #f4667e;
+  --danger-soft: rgba(244, 102, 126, 0.14);
+  --radius: 14px;
+  --mono: ui-monospace, SFMono-Regular, 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 100% -10%, rgba(79, 156, 249, 0.12), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(53, 196, 139, 0.09), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+code,
+.mono {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- 通用卡片 ---------- */
+/*
+ * 这些样式必须放在全局：ImportPanel / PublishPanel 等子组件的根元素是 <section class="card">，
+ * 父组件 App.vue 的 scoped 样式带 [data-v-xxx] 属性选择器，命中不到子组件内部 DOM，
+ * 结果就是卡片完全没有背景与边框，看起来「没显示出来」。
+ */
+.card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent), var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.card-head h2,
+.card > h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
+  letter-spacing: 0.02em;
+}
+
+.kv {
+  margin: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.kv > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+}
+
+.kv dt { color: var(--text-faint); flex: none; }
+.kv dd { margin: 0; text-align: right; color: var(--text-dim); overflow-wrap: anywhere; }
+

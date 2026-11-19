@@ -1,0 +1,28 @@
+/* 展示端样式：移动优先，与编辑端的深色主题区分开 */
+:root {
+  --bg: #0b0d12;
+  --card: #14171f;
+  --border: #232833;
+  --text: #f2f5fa;
+  --dim: #9aa3b2;
+  --faint: #6b7482;
+  --accent: #6ba9ff;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; min-height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+
+#app { min-height: 100vh; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: var(--accent); text-decoration: none; }

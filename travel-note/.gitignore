@@ -1,0 +1,9 @@
+node_modules/
+dist/
+published/
+.npm-cache/
+.pnpm-store/
+.pnpm-home/
+*.local
+.DS_Store
+Thumbs.db

@@ -1,0 +1,27 @@
+{
+  "id": "nanjing",
+  "name": "南京",
+  "nameEn": "Nanjing",
+  "center": { "lng": 118.7969, "lat": 32.0603 },
+  "zoom": 12,
+  "minZoom": 3,
+  "maxZoom": 18,
+  "bounds": {
+    "southWest": { "lng": 118.6, "lat": 31.5 },
+    "northEast": { "lng": 119.12, "lat": 32.32 }
+  },
+  "enabled": true,
+  "coordSystem": "wgs84",
+  "meta": {
+    "note": "坐标一律 WGS-84（与 EXIF 一致）。渲染时由 src/utils/coord.ts 转 GCJ-02。",
+    "poiCount": 30,
+    "dataQuality": "approximate",
+    "source": "手工近似坐标，待现场校准（PLAN 阶段 1 · P1-2）"
+  },
+  "cities": [
+    { "id": "nanjing", "name": "南京", "enabled": true },
+    { "id": "shanghai", "name": "上海", "enabled": false },
+    { "id": "hangzhou", "name": "杭州", "enabled": false },
+    { "id": "suzhou", "name": "苏州", "enabled": false }
+  ]
+}
