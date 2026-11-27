@@ -98,11 +98,40 @@ export function handlePing(req, res) {
     ok: true,
     service: SERVICE_NAME,
     phase: SERVICE_PHASE,
+    pid: process.pid,
     node: process.version,
     platform: process.platform,
     serverTime: new Date().toISOString(),
     uptimeSeconds: Math.round(process.uptime()),
   })
+}
+
+/**
+ * 优雅停机（npm run stop 用）
+ *
+ * 为什么不让 stop 脚本去 taskkill：Windows 上按端口找 PID 要 netstat，
+ * 且 taskkill 属于「结束别的进程」，容易被安全软件拦。
+ * 反过来说，服务自己最清楚自己该什么时候停 —— 收到请求就体面地关掉。
+ * 只允许本机回环地址调用：这个接口不能暴露给局域网里随便什么人。
+ */
+export function handleShutdown(req, res, { server } = {}) {
+  const remote = req.socket?.remoteAddress ?? ''
+  const isLocal = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(remote)
+  if (!isLocal) {
+    sendJson(res, 403, { ok: false, error: '只有本机可以调用停机接口' })
+    return
+  }
+  sendJson(res, 200, { ok: true, stopping: true, pid: process.pid })
+  const close = () => {
+    try {
+      server?.close?.(() => process.exit(0))
+    } catch {
+      process.exit(0)
+    }
+    // 兜底：有长连接没释放时也别赖着
+    setTimeout(() => process.exit(0), 1500).unref?.()
+  }
+  setTimeout(close, 60).unref?.()
 }
 
 export async function handleLan(req, res, { port }) {
@@ -480,7 +509,7 @@ export async function handlePublish(req, res, { root, port }) {
       .filter((p) => p && typeof p.pos?.lng === 'number' && typeof p.pos?.lat === 'number')
       .map((p) => ({
         type: 'Feature',
-        properties: { id: p.id, name: p.name, category: p.category ?? null, type: p.type ?? 'scenic' },
+        properties: { id: p.id, name: p.name, category: p.category ?? null, type: p.type ?? 'scenic', description: p.description ?? null, level: p.level ?? 1, parentId: p.parentId ?? null },
         geometry: { type: 'Point', coordinates: [p.pos.lng, p.pos.lat] },
       })),
   }

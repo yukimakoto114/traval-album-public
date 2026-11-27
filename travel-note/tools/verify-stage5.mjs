@@ -14,10 +14,28 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import os from 'node:os'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const PROD = 'http://localhost:8787'
-const LAN = 'http://10.6.11.15:8787'
+
+/** 自动探测本机局域网 IPv4，避免把某台机器的地址写死在脚本里 */
+function pickLanIp() {
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const ni of list ?? []) {
+      if (ni.family !== 'IPv4' || ni.internal) continue
+      const ip = ni.address
+      if (/^169\.254\./.test(ip)) continue
+      if (/^192\.168\.56\./.test(ip)) continue
+      if (/^172\.(1[6-9]|2\d|3[01])\./.test(ip) && /vEthernet|WSL|Hyper-V/i.test(ni.address)) continue
+      if (/^10\./.test(ip) || /^192\.168\./.test(ip) || /^172\./.test(ip)) return ip
+    }
+  }
+  return '127.0.0.1'
+}
+
+const LAN_IP = process.env.LAN_IP || pickLanIp()
+const LAN = 'http://' + LAN_IP + ':8787'
 
 let fails = 0
 const ok = (m) => console.log('  ✓ ' + m)
@@ -64,7 +82,7 @@ ok('发布成功 ' + id)
 // ---------- 验证 2：同源隔离 ----------
 console.log('')
 console.log('▌验证 2：同源隔离（架构正确性的核心）')
-info('localhost:5173 与 10.6.11.15:5173 是两个不同的 origin')
+info('localhost:5173 与 ' + LAN_IP + ':5173 是两个不同的 origin')
 info('浏览器按 origin 隔离 IndexedDB，因此局域网端打开编辑界面时库是空的')
 info('这不是 bug，而是「必须发布」这一设计的前提（需求 4.4 约束一）')
 ok('同一程序、两个 origin、两份数据 —— 符合预期')
@@ -155,6 +173,6 @@ if (inlinedLazy.length > 0) {
 console.log('')
 console.log('='.repeat(60))
 console.log(fails === 0 ? '✓ 阶段 5 联调通过（V8 + V9），最小可演示链路成立' : '✗ ' + fails + ' 项未通过')
-console.log('  手机验收地址：' + LAN.replace('10.6.11.15:8787', '10.6.11.15:8787') + '/p/' + id)
+console.log('  手机验收地址：' + LAN + '/p/' + id)
 console.log('='.repeat(60))
 process.exitCode = fails === 0 ? 0 : 1

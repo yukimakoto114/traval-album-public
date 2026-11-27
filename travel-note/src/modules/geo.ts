@@ -23,6 +23,8 @@ export function distanceMeters(a: LngLat, b: LngLat): number {
 /** 吸附阈值（需求 F-3.6）：高精度 ≤800m 自动吸附，800m–2km 待确认 */
 export const SNAP_RADIUS_M = 800
 export const CONFIRM_RADIUS_M = 2000
+/** 低精度（基站）图片的吸附半径：≤500m 自动归最近景点（需求 v6.1 反馈 42） */
+export const LOW_ACCURACY_SNAP_M = 500
 
 export interface NearbyCandidate<T> {
   item: T

@@ -8,7 +8,7 @@
 import type { LngLat, Photo, Poi } from '@/types'
 import { parseExif } from './exif/index.ts'
 import { makeDerivatives } from './thumbnail.ts'
-import { distanceMeters, SNAP_RADIUS_M, CONFIRM_RADIUS_M } from './geo.ts'
+import { distanceMeters, SNAP_RADIUS_M, CONFIRM_RADIUS_M, LOW_ACCURACY_SNAP_M } from './geo.ts'
 import { savePhoto } from './db.ts'
 
 /** 单张照片的处理结果分类 */
@@ -73,7 +73,6 @@ export function decidePlacement(
   pois: readonly Poi[],
 ): { status: ImportStatus; poi?: Poi; distance?: number; reason?: string } {
   if (!gps) return { status: 'unplaced', reason: '无 GPS 坐标' }
-  if (accuracy === 'low') return { status: 'pending', reason: '基站定位（低精度），需手动确认' }
 
   let bestPoi: Poi | undefined
   let bestDist = Infinity
@@ -86,6 +85,11 @@ export function decidePlacement(
   }
 
   if (!bestPoi) return { status: 'unplaced', reason: '数据包中没有景点' }
+  // 低精度（基站）图片：仅 ≤500m 才自动吸附，超过则待确认（需求 v6.1 反馈 42）
+  if (accuracy === 'low') {
+    if (bestDist <= LOW_ACCURACY_SNAP_M) return { status: 'archived', poi: bestPoi, distance: bestDist }
+    return { status: 'pending', poi: bestPoi, distance: bestDist, reason: '基站定位（低精度），距离较远待确认' }
+  }
   if (bestDist <= SNAP_RADIUS_M) return { status: 'archived', poi: bestPoi, distance: bestDist }
   if (bestDist <= CONFIRM_RADIUS_M) return { status: 'pending', poi: bestPoi, distance: bestDist, reason: '距离较远，待确认' }
   return { status: 'unplaced', poi: bestPoi, distance: bestDist, reason: '超出 2km，待归档' }

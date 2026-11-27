@@ -1,0 +1,17 @@
+{
+  "name": "travel-note-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "城市旅行手账 · 工作区根入口（项目本体在 travel-note/）",
+  "scripts": {
+    "start": "node travel-note/server/start.mjs",
+    "dev": "node travel-note/server/start.mjs --dev",
+    "build": "npm --prefix travel-note run build",
+    "stop": "node travel-note/server/stop.mjs",
+    "typecheck": "npm --prefix travel-note run typecheck",
+    "postinstall": "npm --prefix travel-note install --no-audit --no-fund"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

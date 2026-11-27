@@ -84,5 +84,5 @@ if (js.includes('autonavi')) ok('bundle 含高德瓦片地址')
 else bad('bundle 缺少瓦片地址')
 
 console.log('')
-console.log(fails === 0 ? '✓ 落图链路通过：http://10.6.11.15:8787/p/' + id : '✗ ' + fails + ' 项未通过')
+console.log(fails === 0 ? '✓ 落图链路通过：' + BASE + '/p/' + id : '✗ ' + fails + ' 项未通过')
 process.exitCode = fails === 0 ? 0 : 1

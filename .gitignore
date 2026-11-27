@@ -1,0 +1,33 @@
+# 依赖与构建产物
+node_modules/
+dist/
+.npm-cache/
+.pnpm-store/
+.pnpm-home/
+
+# 发布快照与回收站
+travel-note/published/
+travel-note/.trash/
+
+# 报告生成产物（不入库）
+gen_report.py
+gen_charts.py
+fig*.png
+提交/
+调研报告.docx
+
+# 过程文档（不入库）
+发布计划.md
+发布计划补充建议.md
+
+# 临时文件
+*.log
+*.local
+_docdump.txt
+_check*.py
+_verify*.py
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -8,6 +8,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import L from '@/modules/leafletBoot'
+import { initWhenSized, observeMapSize } from '@/modules/mapResize'
 import type { LngLat, Poi, PoiOverride } from '@/types'
 import {
   loadOverrides, loadCustomPois, saveOverride, clearOverride,
@@ -20,6 +21,10 @@ const emit = defineEmits<{ (e: 'changed'): void }>()
 
 const mapEl = ref<HTMLDivElement | null>(null)
 const map = shallowRef<L.Map | null>(null)
+/** 容器尺寸观察器（展开标签页时补 invalidateSize） */
+let stopObserveSize: (() => void) | null = null
+/** 等待容器有尺寸再初始化（v-show 收起时是 0×0） */
+let stopWaitForSize: (() => void) | null = null
 const overrides = ref<PoiOverride[]>([])
 const customPois = ref<Poi[]>([])
 const status = ref<string | null>(null)
@@ -193,14 +198,21 @@ function initMap(): void {
   }).addTo(instance)
   map.value = instance
   buildMarkers()
+  stopObserveSize?.()
+  stopObserveSize = observeMapSize(mapEl.value, instance)
 }
 
 onMounted(async () => {
   await loadData()
-  requestAnimationFrame(() => initMap())
+  // 面板在 v-show 收起时容器是 0×0，必须等到有尺寸再建地图
+  stopWaitForSize = initWhenSized(mapEl.value, initMap)
 })
 
 onBeforeUnmount(() => {
+  stopWaitForSize?.()
+  stopWaitForSize = null
+  stopObserveSize?.()
+  stopObserveSize = null
   map.value?.remove()
   map.value = null
 })

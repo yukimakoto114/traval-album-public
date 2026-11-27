@@ -379,8 +379,13 @@ async function doPublish(): Promise<void> {
 
     currentStep = '写入磁盘'
     stage.value = 'uploading'
-    const sizeMb = (payload.photos.length * 1.2).toFixed(1)
-    progressText.value = '正在上传 ' + payload.manifest.photoCount + ' 张照片（约 ' + sizeMb + ' MB）…'
+    // 真实体积：thumb + view 派生图字节之和（不压缩原图，展示图本就按 2048px 派生）
+    let realBytes = 0
+    for (const p of payload.photos) {
+      realBytes += p.thumb.size + (p.view?.size ?? 0)
+    }
+    const sizeMb = (realBytes / 1024 / 1024).toFixed(1)
+    progressText.value = '正在上传 ' + payload.manifest.photoCount + ' 张照片（约 ' + sizeMb + ' MB，派生图不压缩原图）…'
     const result = await publishToServer(payload)
 
     currentStep = '生成二维码'

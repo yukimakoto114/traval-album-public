@@ -120,14 +120,10 @@ if (!body.includes(SECTION_HEAD)) {
 // 新记录插在「区标题 + 说明引用块」之后，保证说明始终在最上面（时间倒序）
 const idx = body.indexOf(SECTION_HEAD)
 let insertAt = body.indexOf('\n', idx) + 1
-// 跳过紧随其后的空行与 > 引用行
+// 先把说明引用块整段跳过（标题后到第一个非引用行之间）
 for (;;) {
   const rest = body.slice(insertAt)
-  if (rest.startsWith('\n')) {
-    insertAt += 1
-    continue
-  }
-  if (rest.startsWith('>')) {
+  if (rest.startsWith('\n') || rest.startsWith('>')) {
     const nl = rest.indexOf('\n')
     if (nl < 0) break
     insertAt += nl + 1
@@ -135,8 +131,15 @@ for (;;) {
   }
   break
 }
+// 再跳过引用块之后的空行，让插入点落在下一条记录开头，
+// 而不是空行之后 —— 否则每追加一次就多出一批空行
+while (body.slice(insertAt).startsWith('\n')) insertAt += 1
 
-const updated = body.slice(0, insertAt) + lines.join('\n') + body.slice(insertAt)
+let updated = body.slice(0, insertAt) + lines.join('\n') + body.slice(insertAt)
+
+// 说明引用块与最新记录之间只保留一个空行：
+// 上面那圈「跳过空行再插入」的逻辑会让人看不见地累积空行，这里一次性收敛
+updated = updated.replace(/(不是手抄。\n)\n+(?=### )/, '$1\n')
 
 fs.writeFileSync(DONE, updated, 'utf8')
 

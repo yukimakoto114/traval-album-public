@@ -24,6 +24,7 @@ import {
   handleRestoreTrash,
   handlePurgeTrash,
   servePublished,
+  handleShutdown,
   sendJson,
   sendText,
   mimeOf,
@@ -90,6 +91,7 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (urlPath === '/api/ping' && req.method === 'GET') return handlePing(req, res)
+    if (urlPath === '/api/shutdown' && req.method === 'POST') return handleShutdown(req, res, { server })
     if (urlPath === '/api/lan' && req.method === 'GET') return await handleLan(req, res, { port: PORT })
     if (urlPath === '/api/publish' && req.method === 'POST') return await handlePublish(req, res, { root: ROOT, port: PORT })
     if (urlPath === '/api/publishes' && req.method === 'GET') return await handleListPublishes(req, res, { root: ROOT, port: PORT })

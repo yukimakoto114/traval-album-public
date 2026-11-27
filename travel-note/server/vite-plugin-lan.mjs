@@ -21,6 +21,7 @@ import {
   handleRestoreTrash,
   handlePurgeTrash,
   servePublished,
+  handleShutdown,
   sendJson,
 } from './api.mjs'
 
@@ -43,6 +44,11 @@ export function lanPlugin() {
 
         try {
           if (urlPath === '/api/ping' && req.method === 'GET') return handlePing(req, res)
+          // 停机：dev 由 Vite 持有 httpServer，传进去让它整体关闭
+          if (urlPath === '/api/shutdown' && req.method === 'POST') {
+            handleShutdown(req, res, { server: server.httpServer })
+            return
+          }
           if (urlPath === '/api/lan' && req.method === 'GET') {
             handleLan(req, res, { port }).catch((err) => {
               sendJson(res, 500, { ok: false, error: err?.message ?? 'internal_error' })

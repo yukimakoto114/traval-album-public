@@ -50,6 +50,19 @@ body {
   min-height: 100vh;
 }
 
+/*
+ * 拖动侧栏分隔条期间：全局锁光标 + 禁选中。
+ * 否则鼠标滑过地图时 cursor 会被 Leaflet 的 .leaflet-grab 抢走，
+ * 分隔条看着像"拖不动"。
+ */
+body.is-resizing {
+  cursor: col-resize !important;
+  user-select: none;
+}
+body.is-resizing * {
+  cursor: col-resize !important;
+}
+
 code,
 .mono {
   font-family: var(--mono);

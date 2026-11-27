@@ -4,6 +4,7 @@ published/
 .npm-cache/
 .pnpm-store/
 .pnpm-home/
+*.log
 *.local
 .DS_Store
 Thumbs.db

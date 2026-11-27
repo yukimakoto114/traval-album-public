@@ -13,6 +13,7 @@ import type { LngLat, Poi } from '@/types'
 import type { CityConfig, MetroLineFeature, MetroStationFeature } from '@/types/city'
 import { isValidLngLat, toGcj02 } from '@/utils/coord'
 import { BASE_MAPS, DEFAULT_BASE_MAP, baseMapById, type BaseMapId } from '@/modules/tileConfig'
+import { observeMapSize } from '@/modules/mapResize'
 
 const props = defineProps<{
   city: CityConfig | null
@@ -62,6 +63,8 @@ const loadedTiles = ref(0)
 const failedTiles = ref(0)
 
 let tileLayer: L.TileLayer | null = null
+/** 容器尺寸观察器：拖动分栏 / 切换停靠后地图不再黑屏 */
+let stopObserveSize: (() => void) | null = null
 let metroGroup: L.LayerGroup | null = null
 let poiCluster: L.MarkerClusterGroup | null = null
 let level2Group: L.LayerGroup | null = null
@@ -364,6 +367,10 @@ onMounted(() => {
     instance.on('moveend', saveViewport)
     instance.on('zoomend', applyZoomClasses)
     applyZoomClasses()
+
+    // 布局变化（拖分隔条 / 切右侧↔底部）会改变容器尺寸，
+    // Leaflet 自己察觉不到，不补 invalidateSize 就只有旧尺寸那块有瓦片，其余全黑
+    stopObserveSize = observeMapSize(containerRef.value, instance)
   } catch (err) {
     status.value = 'error'
     errorMessage.value = err instanceof Error ? err.message : String(err)
@@ -393,6 +400,8 @@ watch(
 )
 
 onBeforeUnmount(() => {
+  stopObserveSize?.()
+  stopObserveSize = null
   map.value?.remove()
   map.value = null
 })

@@ -13,6 +13,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import L from '@/modules/leafletBoot'
+import { initWhenSized, observeMapSize } from '@/modules/mapResize'
 import type { LngLat, Photo, Poi, PoiOverride } from '@/types'
 import { getThumbBlob, listPhotos, assignPhotosToPoi } from '@/modules/db'
 import { loadOverrides, loadCustomPois, saveOverride, clearOverride, createCustomPoi, resolvePois, detectAggregate, isCalibrated } from '@/modules/geoOverride'
@@ -24,6 +25,10 @@ const emit = defineEmits<{ (e: 'changed'): void }>()
 
 const mapEl = ref<HTMLDivElement | null>(null)
 const map = shallowRef<L.Map | null>(null)
+/** 容器尺寸观察器（展开标签页时补 invalidateSize） */
+let stopObserveSize: (() => void) | null = null
+/** 等待容器有尺寸再初始化（v-show 收起时是 0×0） */
+let stopWaitForSize: (() => void) | null = null
 const photos = ref<Photo[]>([])
 const overrides = ref<PoiOverride[]>([])
 const customPois = ref<Poi[]>([])
@@ -137,6 +142,9 @@ function initMap(): void {
 
   map.value = instance
   buildPoiLayer()
+  // 面板在 v-show 里展开时容器才从 0×0 变成真实尺寸，必须补一次尺寸同步
+  stopObserveSize?.()
+  stopObserveSize = observeMapSize(mapEl.value, instance)
 }
 
 function handleMapClick(ll: L.LatLng): void {
@@ -302,6 +310,18 @@ function selectAllUnplaced(): void {
   selectedIds.value = new Set(unplaced.value.map((p) => p.id))
 }
 
+/** 全选（含已归属，便于批量改归属） */
+function selectAllPhotos(): void {
+  selectedIds.value = new Set(photos.value.map((p) => p.id))
+}
+
+/** 反选 */
+function invertSelection(): void {
+  const next = new Set<string>()
+  for (const p of photos.value) if (!selectedIds.value.has(p.id)) next.add(p.id)
+  selectedIds.value = next
+}
+
 /** 拖拽落点：从缩略图拖到地图（需求 F-4.8 的交互形态） */
 function onThumbDragStart(e: DragEvent, photoId: string): void {
   e.dataTransfer?.setData('text/plain', photoId)
@@ -320,11 +340,16 @@ function onMapDrop(e: DragEvent): void {
 
 onMounted(async () => {
   await loadData()
-  // 等 DOM 就绪再初始化地图
-  requestAnimationFrame(() => initMap())
+  // 必须等容器真的有尺寸再建地图：面板在 v-show 收起时是 display:none，
+  // 此刻 L.map() 会得到一张 0×0 的地图，之后即使显示出来也不铺瓦片
+  stopWaitForSize = initWhenSized(mapEl.value, initMap)
 })
 
 onBeforeUnmount(() => {
+  stopWaitForSize?.()
+  stopWaitForSize = null
+  stopObserveSize?.()
+  stopObserveSize = null
   map.value?.remove()
   map.value = null
   for (const url of thumbUrls.value.values()) URL.revokeObjectURL(url)
@@ -347,9 +372,11 @@ defineExpose({ refresh: async () => { await loadData(); buildPoiLayer() } })
     </p>
 
     <div class="sel-bar">
-      <button class="btn btn-sm" type="button" @click="selectAllUnplaced">选中全部待落点</button>
+      <button class="btn btn-sm" type="button" @click="selectAllUnplaced">选中待落点</button>
+      <button class="btn btn-sm" type="button" @click="selectAllPhotos">全选</button>
+      <button class="btn btn-sm" type="button" @click="invertSelection">反选</button>
       <button v-if="selectedCount" class="btn btn-sm" type="button" @click="selectedIds = new Set()">
-        取消选择（{{ selectedCount }}）
+        清除（{{ selectedCount }}）
       </button>
     </div>
 

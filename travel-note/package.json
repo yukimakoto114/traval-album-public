@@ -8,12 +8,15 @@
     "node": ">=20.19.0"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "node server/start.mjs --dev",
     "build": "vite build",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "preview": "vite preview",
-    "start": "node server/index.mjs",
-    "serve": "node server/index.mjs"
+    "start": "node server/start.mjs",
+    "serve": "node server/start.mjs",
+    "stop": "node server/stop.mjs",
+    "start:raw": "node server/index.mjs",
+    "dev:raw": "vite"
   },
   "dependencies": {
     "fflate": "^0.8.2",
